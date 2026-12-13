@@ -9,7 +9,7 @@ Panel de terminal en Rust (`ratatui`) para mi estación de trabajo con NixOS, KD
 La interfaz se divide en tres secciones:
 
 1. **Servicios e IA**: iniciar y detener servidores locales (ComfyUI, `llama.cpp`, Ollama y similares), abrir sus interfaces web, seguir logs en vivo e inspeccionar unidades de `systemd` activas o fallidas.
-2. **Sistema y hardware**: perfiles de energía, sensores y ventiladores mediante [`rog-g614d`](https://github.com/shwk1/rog-strix-g16-control), estado de discos y red, además de operaciones sobre el flake de NixOS (`nh os switch`, actualización y limpieza).
+2. **Sistema y hardware**: perfiles de energía, sensores y ventiladores mediante [`rogd`](https://github.com/shwk1/rog-strix-g16-control), estado de discos y red, además de operaciones sobre el flake de NixOS (`nh os switch`, actualización y limpieza).
 3. **Escenas y acciones**: presets de una tecla (por ejemplo, apagar servicios de IA y pasar a modo silencioso), utilidades (liberar VRAM, lanzar respaldos con Restic) y controles de sesión (bloquear, suspender, apagar) protegidos con confirmación.
 
 Al salir, Helm cierra su propia interfaz sin interrumpir los servicios en ejecución ni dejar daemons en segundo plano.
@@ -19,7 +19,7 @@ Al salir, Helm cierra su propia interfaz sin interrumpir los servicios en ejecuc
 ## Requisitos y alcance
 
 - Está pensado para mi equipo: los servicios precargados, rutas por defecto (`~/nixos-config`, `/mnt/data`) y el módulo ROG asumen esa disposición. Puedes declarar servicios, herramientas y escenas propias en TOML, aunque no todos los bloques son personalizables todavía.
-- El panel ROG requiere [`rog-g614d`](https://github.com/shwk1/rog-strix-g16-control) activo; las acciones de NixOS dependen de `nh`.
+- El panel ROG requiere [`rogd`](https://github.com/shwk1/rog-strix-g16-control) activo; las acciones de NixOS dependen de `nh`.
 - Los colores siguen el tema Neo-Win98 claro u oscuro, según el modo activo de Plasma 6.
 
 ## Instalación y uso
@@ -60,7 +60,7 @@ kitty --class helm -o initial_window_width=132c -o initial_window_height=38c ~/.
 | `config.rs` | Carga y validación de configuración TOML |
 | `control.rs` | Ciclo de vida de servicios, procesos y acciones |
 | `nixos.rs` | Operaciones sobre el flake de NixOS y `nh` |
-| `rog_g614.rs` | Cliente IPC de `rog-g614d` |
+| `rog_g614.rs` | Cliente IPC de `rogd` |
 | `radar.rs` | Inspección de discos, red y procesos |
 | `scenes.rs` | Ejecución de escenas configurables |
 | `systemd_explorer.rs` | Consulta de unidades de `systemd` y `journalctl` |

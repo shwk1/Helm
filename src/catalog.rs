@@ -146,7 +146,7 @@ pub const SUBTOPICS: &[SubTopicDef] = &[
         domain: DomainId::Services,
         icon: "@",
         name: "System Daemons",
-        summary: "EC Telemetry, GPU Screen Recorder, Tablet & ROG G614d",
+        summary: "EC Telemetry, GPU Screen Recorder, Tablet & ROG (rogd)",
     },
     SubTopicDef {
         id: SubTopicId::SystemdExplorer,
@@ -160,7 +160,7 @@ pub const SUBTOPICS: &[SubTopicDef] = &[
         domain: DomainId::System,
         icon: "#",
         name: "CPU & Energía ROG",
-        summary: "ASUS profile (rog-g614d), CPU GHz/Boost/Governor, battery & thermals",
+        summary: "ASUS profile (rogd), CPU GHz/Boost/Governor, battery & thermals",
     },
     SubTopicDef {
         id: SubTopicId::Radar,
@@ -403,12 +403,12 @@ pub const SERVICES: &[ServiceDef] = &[
         exclusive_with: None,
     },
     ServiceDef {
-        id: Cow::Borrowed("rog-g614d"),
-        name: Cow::Borrowed("ROG G614d"),
+        id: Cow::Borrowed("rogd"),
+        name: Cow::Borrowed("ROG (rogd)"),
         category: SectionId::Sys,
         icon: Cow::Borrowed("#"),
         kind: ServiceKind::SystemdSystem,
-        unit_or_bin: Cow::Borrowed("rog-g614d.service"),
+        unit_or_bin: Cow::Borrowed("rogd.service"),
         port: 0,
         url: Cow::Borrowed(""),
         web_url: Cow::Borrowed(""),

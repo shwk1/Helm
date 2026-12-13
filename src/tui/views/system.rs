@@ -168,7 +168,7 @@ pub(in crate::tui) fn render_hardware_view(f: &mut ratatui::Frame<'_>, area: Rec
         .to_string();
     let rows_data = [
         ("ASUS Power Profile", format!("◀ {prof} ▶"), "Quiet / Balanced / Performance"),
-        ("Battery Charge Limit", format!("◀ {lim} ▶"), "60% / 80% / 100% (rog-g614d)"),
+        ("Battery Charge Limit", format!("◀ {lim} ▶"), "60% / 80% / 100% (rogd)"),
         ("CPU Max Frequency", format!("◀ {cpu_freq} ▶"), "←/→ ±0.2 GHz · Enter max (sudo)"),
         ("CPU Boost (Turbo)", format!("◀ {cpu_boost} ▶"), "Enter/←/→ toggle (sudo)"),
         ("CPU Governor", format!("◀ {cpu_gov} ▶"), "performance / powersave (sudo)"),

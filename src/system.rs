@@ -173,7 +173,7 @@ pub fn set_asus_profile(profile: &str) -> ActionFeedback {
         } else {
             msg
         }),
-        Err(e) => ActionFeedback::err(format!("rog-g614d profile failed: {e}")),
+        Err(e) => ActionFeedback::err(format!("rogd profile failed: {e}")),
     }
 }
 
@@ -193,7 +193,7 @@ pub fn set_charge_limit(limit: u8) -> ActionFeedback {
         } else {
             msg
         }),
-        Err(e) => ActionFeedback::err(format!("rog-g614d battery limit failed: {e}")),
+        Err(e) => ActionFeedback::err(format!("rogd battery limit failed: {e}")),
     }
 }
 

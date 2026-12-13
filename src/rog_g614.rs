@@ -1,27 +1,39 @@
 use std::fs;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::time::Duration;
 
-pub const ROG_SOCKET: &str = "/run/rog-g614d.sock";
+pub const ROG_SOCKET: &str = "/run/rogd.sock";
+/// Socket before the daemon was renamed to `rogd`; still tried while an old daemon may be running.
+pub const LEGACY_ROG_SOCKET: &str = "/run/rog-g614d.sock";
+/// Replies are a few lines; the cap keeps a misbehaving peer from growing the buffer without bound.
+const MAX_REPLY: u64 = 64 * 1024;
 const PROFILE_PATH: &str = "/sys/firmware/acpi/platform_profile";
 
 pub fn is_daemon_online() -> bool {
-    Path::new(ROG_SOCKET).exists()
+    Path::new(ROG_SOCKET).exists() || Path::new(LEGACY_ROG_SOCKET).exists()
 }
 
 pub fn send_daemon_cmd(cmd: &str) -> Result<String, String> {
-    let mut stream = UnixStream::connect(ROG_SOCKET)
-        .map_err(|e| format!("rog-g614d no disponible ({e})"))?;
+    let path = if Path::new(ROG_SOCKET).exists() { ROG_SOCKET } else { LEGACY_ROG_SOCKET };
+    send_daemon_cmd_at(Path::new(path), cmd)
+}
+
+/// The daemon answers `OK`/`ERR`, a body over several lines, then closes: read until EOF, not one line.
+fn send_daemon_cmd_at(path: &Path, cmd: &str) -> Result<String, String> {
+    let mut stream =
+        UnixStream::connect(path).map_err(|e| format!("rogd no disponible ({e})"))?;
     let _ = stream.set_read_timeout(Some(Duration::from_millis(600)));
     let _ = stream.set_write_timeout(Some(Duration::from_millis(600)));
     stream
         .write_all(format!("{}\n", cmd.trim()).as_bytes())
         .map_err(|e| e.to_string())?;
-    let mut reader = BufReader::new(stream);
     let mut resp = String::new();
-    reader.read_line(&mut resp).map_err(|e| e.to_string())?;
+    stream
+        .take(MAX_REPLY)
+        .read_to_string(&mut resp)
+        .map_err(|e| e.to_string())?;
     parse_daemon_response(&resp)
 }
 
@@ -62,5 +74,29 @@ mod tests {
             parse_daemon_response("ERR Comando vacío"),
             Err("Comando vacío".into())
         );
+    }
+
+    #[test]
+    fn keeps_the_whole_multi_line_reply_body() {
+        use std::io::{BufRead, BufReader};
+        use std::os::unix::net::UnixListener;
+        let dir = std::env::temp_dir().join(format!("helm_rogd_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let sock = dir.join("rogd.sock");
+        let listener = UnixListener::bind(&sock).unwrap();
+        let srv = std::thread::spawn(move || {
+            let (s, _) = listener.accept().unwrap();
+            let mut line = String::new();
+            BufReader::new(&s).read_line(&mut line).unwrap();
+            (&s).write_all(b"OK\nactiva: ninguna\ntibio: cpu>70 -> profile set quiet\n").unwrap();
+            line
+        });
+        assert_eq!(
+            send_daemon_cmd_at(&sock, "rules"),
+            Ok("activa: ninguna\ntibio: cpu>70 -> profile set quiet".into())
+        );
+        assert_eq!(srv.join().unwrap(), "rules\n");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
