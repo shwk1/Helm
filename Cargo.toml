@@ -1,0 +1,19 @@
+[package]
+name = "helm"
+version = "0.1.0"
+edition = "2024"
+description = "Helm — terminal cockpit (Rust TUI) for a NixOS + KDE Plasma 6 + ASUS ROG workstation: local AI services, hardware, scenes and actions"
+
+[lib]
+name = "helm"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cup"
+path = "src/main.rs"
+
+[dependencies]
+crossterm = "0.28"
+ratatui = "0.29"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"

@@ -1,0 +1,16 @@
+pub mod catalog;
+pub mod config;
+pub mod control;
+pub mod home_triage;
+pub mod nixos;
+pub mod power;
+pub mod radar;
+pub mod rog_g614;
+pub mod scenes;
+pub mod status;
+pub mod system;
+pub mod systemd_explorer;
+pub mod telemetry;
+pub mod theme;
+pub mod tui;
+pub mod worker;
