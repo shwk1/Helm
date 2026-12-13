@@ -1,28 +1,26 @@
 # Helm (`cup`)
 
-Panel de control de terminal para mi estación de trabajo: NixOS, KDE Plasma 6 y un ASUS ROG Strix G16. Reúne en un solo lugar los servicios de IA local, el estado del hardware, el sistema NixOS y algunas acciones frecuentes. Está escrito en Rust con `ratatui`.
-
-Es el sucesor de *Cúpula Central*, con menos funciones y más enfocado.
+Cockpit de terminal en Rust (`ratatui`) para operar una estación de trabajo con **NixOS**, **KDE Plasma 6** y un **ASUS ROG Strix G16**. Concentra en una sola ventana los servicios de IA local, la telemetría y el control de hardware, el mantenimiento del sistema NixOS y escenas de una tecla, sin dejar procesos residentes al cerrarse.
 
 ![Helm: menú principal](docs/img/helm-home.png)
 
-## Qué hace
+## Qué incluye
 
-Se organiza en tres secciones:
+La interfaz se divide en tres secciones:
 
-1. **Servicios e IA**: arrancar y detener servicios de IA local (ComfyUI, servidores `llama.cpp`, Ollama…), abrir su interfaz web, ver logs y revisar unidades de systemd fallidas o activas.
-2. **Sistema y hardware**: perfil de energía, sensores y ventiladores, control del portátil a través de [`rog-g614d`](https://github.com/shwk1/rog-strix-g16-control), uso de discos y red, y acciones sobre el flake de NixOS (`nh os switch`, actualizar, limpiar).
-3. **Escenas y acciones**: presets de una tecla (por ejemplo, detener la IA y pasar a modo silencio), herramientas como liberar VRAM o lanzar un backup de Restic, y opciones de sesión (bloquear, suspender, apagar), todas con confirmación.
+1. **Servicios e IA**: iniciar y detener servidores locales (ComfyUI, `llama.cpp`, Ollama y similares), abrir sus interfaces web, seguir logs en vivo e inspeccionar unidades de `systemd` activas o fallidas.
+2. **Sistema y hardware**: perfiles de energía, sensores y ventiladores mediante [`rog-g614d`](https://github.com/shwk1/rog-strix-g16-control), estado de discos y red, además de operaciones sobre el flake de NixOS (`nh os switch`, actualización y limpieza).
+3. **Escenas y acciones**: presets compuestos de una tecla (por ejemplo, apagar servicios de IA y pasar a modo silencioso), utilidades operativas (liberar VRAM, lanzar respaldos con Restic) y controles de sesión (bloquear, suspender, apagar) protegidos con confirmación.
 
-Al salir no deja procesos en segundo plano ni detiene los servicios que estén corriendo.
+Al salir, Helm cierra su propia interfaz sin interrumpir los servicios en ejecución ni dejar daemons en segundo plano.
 
 ![Helm: sección Sistema y hardware](docs/img/helm-sistema.png)
 
-## Requisitos y limitaciones
+## Requisitos y alcance
 
-- Está pensado para mi equipo: los servicios incluidos por defecto, las rutas (`~/nixos-config`, `/mnt/data`) y el panel ROG asumen esa configuración. Se pueden agregar servicios, herramientas y escenas propias en el archivo de configuración, pero no todo es configurable todavía.
-- El panel ROG necesita `rog-g614d` corriendo. El gestor de NixOS necesita `nh`.
-- Los colores siguen el tema Neo-Win98 claro u oscuro, según el tema activo de Plasma.
+- **Configuración orientada a mi equipo:** los servicios precargados, rutas por defecto (`~/nixos-config`, `/mnt/data`) y el módulo ROG asumen esa disposición. Puedes declarar servicios, herramientas y escenas propias en TOML, aunque no todos los bloques son personalizables todavía.
+- **Integraciones opcionales:** el panel ROG requiere [`rog-g614d`](https://github.com/shwk1/rog-strix-g16-control) activo; las acciones de NixOS dependen de `nh`.
+- **Tema adaptable:** detecta automáticamente el modo claro u oscuro de KDE Plasma 6 para aplicar la paleta Neo-Win98 correspondiente.
 
 ## Instalación y uso
 
@@ -30,14 +28,14 @@ Al salir no deja procesos en segundo plano ni detiene los servicios que estén c
 cargo build --release
 ln -sf "$(pwd)/target/release/cup" ~/.local/bin/cup
 
-cup               # abrir el panel
+cup               # abre el panel interactivo
 cup --self-test   # diagnóstico rápido en texto (GPU, CPU/RAM, discos, servicios)
-cup --init-config # crear ~/.config/helm/config.toml de ejemplo
+cup --init-config # genera ~/.config/helm/config.toml de ejemplo
 ```
 
-Si vienes de Cúpula Central, Helm usa `~/.config/cupula/config.toml` mientras no exista `~/.config/helm/config.toml`.
+> **Migración:** si ya tenías configuración previa en `~/.config/cupula/config.toml`, Helm la lee automáticamente mientras no exista `~/.config/helm/config.toml`.
 
-Para abrirlo con una tecla en Plasma, asigna un atajo global a algo como:
+Para abrirlo con un atajo global en Plasma 6 (por ejemplo con Kitty):
 
 ```bash
 kitty --class helm -o initial_window_width=132c -o initial_window_height=38c ~/.local/bin/cup
@@ -48,7 +46,7 @@ kitty --class helm -o initial_window_width=132c -o initial_window_height=38c ~/.
 | Tecla | Acción |
 | :--- | :--- |
 | `1`–`3` | Abrir una sección |
-| Flechas, mouse, `Enter` | Navegar y abrir |
+| Flechas, mouse, `Enter` | Navegar y ejecutar |
 | `/` | Paleta de comandos |
 | `?` | Ayuda |
 | `Esc` | Volver |
@@ -56,18 +54,22 @@ kitty --class helm -o initial_window_width=132c -o initial_window_height=38c ~/.
 
 ## Estructura del código
 
-| Módulo | Contenido |
+| Módulo | Responsabilidad |
 | :--- | :--- |
-| `catalog.rs` | Secciones, servicios y herramientas |
-| `config.rs` | Configuración TOML |
-| `control.rs` | Control de servicios, procesos y acciones |
-| `nixos.rs` | Integración con el flake de NixOS y `nh` |
-| `rog_g614.rs` | Cliente de `rog-g614d` |
-| `radar.rs` | Discos, red y procesos |
-| `scenes.rs` | Escenas configurables |
-| `systemd_explorer.rs` | Unidades de systemd y `journalctl` |
-| `status.rs`, `telemetry.rs`, `worker.rs` | Telemetría en segundo plano |
-| `theme.rs`, `tui/` | Tema e interfaz |
+| `catalog.rs` | Catálogo de secciones, servicios y herramientas |
+| `config.rs` | Carga y validación de configuración TOML |
+| `control.rs` | Ciclo de vida de servicios, procesos y acciones |
+| `nixos.rs` | Operaciones sobre el flake de NixOS y `nh` |
+| `rog_g614.rs` | Cliente IPC de `rog-g614d` |
+| `radar.rs` | Inspección de discos, red y procesos |
+| `scenes.rs` | Ejecución de escenas configurables |
+| `systemd_explorer.rs` | Consulta de unidades de `systemd` y `journalctl` |
+| `status.rs`, `telemetry.rs`, `worker.rs` | Recolección de telemetría en segundo plano |
+| `theme.rs`, `tui/` | Paleta Neo-Win98 y renderizado `ratatui` |
+
+## Ecosistema relacionado
+
+Forma parte de mi entorno en NixOS junto a [`nixos-config`](https://github.com/shwk1/nixos-config) y [`rog-strix-g16-control`](https://github.com/shwk1/rog-strix-g16-control).
 
 ---
 
