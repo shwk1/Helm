@@ -72,3 +72,9 @@ Asigna ese comando a un atajo global (por ejemplo la tecla ROG **M5**).
 | `system.rs` | Hardware ASUS/AMD y escritorio |
 | `systemd_explorer.rs` | Explorador de systemd y `journalctl` |
 | `theme.rs`, `tui/` | Paleta Rosé Pine e interfaz `ratatui` |
+
+---
+
+## Licencia
+
+[MIT](LICENSE) © 2026 shwk1

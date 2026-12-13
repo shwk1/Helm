@@ -3,6 +3,7 @@ name = "helm"
 version = "0.1.0"
 edition = "2024"
 description = "Helm — terminal cockpit (Rust TUI) for a NixOS + KDE Plasma 6 + ASUS ROG workstation: local AI services, hardware, scenes and actions"
+license = "MIT"
 
 [lib]
 name = "helm"
