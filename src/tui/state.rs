@@ -186,7 +186,7 @@ impl AppState {
     }
 
     pub(in crate::tui) fn theme(&self) -> Theme {
-        Theme::for_mode(self.theme_watcher.mode())
+        self.theme_watcher.theme()
     }
 
     pub(in crate::tui) fn refresh_theme(&mut self) -> bool {

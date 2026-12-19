@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -105,6 +106,82 @@ pub fn default_kdeglobals_path() -> PathBuf {
     PathBuf::from(home).join(".config/kdeglobals")
 }
 
+/// Tsui palette from `config.toml`; missing/malformed keys keep the graphite defaults.
+/// `surface_active` defaults to `surface` and `shadow` to `highlight` (no upstream default).
+fn parse_tsui_theme(content: &str) -> Theme {
+    let hex = |s: &str| {
+        let h = s.strip_prefix('#').filter(|h| h.len() == 6)?;
+        let n = u32::from_str_radix(h, 16).ok()?;
+        Some((n >> 16 & 255, n >> 8 & 255, n & 255))
+    };
+    // bg, surface, surface_active, accent, text, text_dim, highlight, shadow
+    let mut p: [(u32, u32, u32); 8] = [
+        (0x0F, 0x11, 0x15), (0x16, 0x19, 0x20), (0x16, 0x19, 0x20), (0x7A, 0xA2, 0xF7),
+        (0xE6, 0xE9, 0xEF), (0x8B, 0x92, 0xA5), (0x3A, 0x41, 0x52), (0x3A, 0x41, 0x52),
+    ];
+    let keys = ["bg", "surface", "surface_active", "accent", "text", "text_dim", "highlight", "shadow"];
+    let mut set = [false; 8];
+    for line in content.lines().map(str::trim) {
+        if line.starts_with('#') || line.starts_with('[') {
+            continue;
+        }
+        let Some((k, v)) = line.split_once('=') else { continue };
+        let v = v.trim().trim_matches(|c| c == '"' || c == '\'');
+        if let (Some(i), Some(c)) = (keys.iter().position(|&x| x == k.trim()), hex(v)) {
+            (p[i], set[i]) = (c, true);
+        }
+    }
+    if !set[2] {
+        p[2] = p[1];
+    }
+    if !set[7] {
+        p[7] = p[6];
+    }
+    let c = |i: usize| Color::Rgb(p[i].0 as u8, p[i].1 as u8, p[i].2 as u8);
+    let lum = (p[0].0 * 299 + p[0].1 * 587 + p[0].2 * 114) / 1000;
+    let mode = if lum < 128 { ThemeMode::Dark } else { ThemeMode::Light };
+    Theme {
+        name: "Tsui",
+        bg: c(1),
+        view_bg: c(0),
+        window_alt: c(2),
+        title_bg: c(2),
+        title_bg_end: c(2),
+        accent: c(3),
+        primary: c(3),
+        fg: c(4),
+        muted: c(5),
+        highlight_bg: c(6),
+        border: c(7),
+        on_accent: c(0),
+        ..Theme::for_mode(mode)
+    }
+}
+
+/// Tsui wins when its socket exists, or when its config exists and KDE is not running.
+/// Otherwise `None`, so the KDE path stays untouched.
+fn tsui_theme(sock: bool, cfg: Option<&str>, kde: bool) -> Option<Theme> {
+    (sock || (cfg.is_some() && !kde)).then(|| parse_tsui_theme(cfg.unwrap_or("")))
+}
+
+fn tsui_config_path() -> PathBuf {
+    default_kdeglobals_path().with_file_name("tsui").join("config.toml")
+}
+
+fn tsui_sock_exists() -> bool {
+    let run = std::env::var("XDG_RUNTIME_DIR").ok().filter(|d| !d.is_empty()).map(PathBuf::from).or_else(|| {
+        let uid = fs::metadata("/proc/self").ok()?.uid(); // std-only UID lookup
+        Some(PathBuf::from(format!("/run/user/{uid}")))
+    });
+    run.is_some_and(|d| d.join("tsui.sock").exists())
+}
+
+pub fn detect_tsui_theme() -> Option<Theme> {
+    let kde = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.to_ascii_uppercase().contains("KDE"));
+    let cfg = fs::read_to_string(tsui_config_path()).ok();
+    tsui_theme(tsui_sock_exists(), cfg.as_deref(), kde)
+}
+
 /// Detecta Light/Dark a partir de `kdeglobals`.
 /// Prioriza la luminancia de `[Colors:Window] BackgroundNormal=R,G,B` porque
 /// `plasma-apply-lookandfeel` a veces omite `[General] ColorScheme`.
@@ -184,27 +261,48 @@ pub struct ThemeWatcher {
     path: PathBuf,
     stamp: Option<(SystemTime, u64)>,
     mode: ThemeMode,
+    tsui: Option<Theme>,
+    tsui_stamp: TsuiStamp,
+}
+
+type TsuiStamp = (Option<(SystemTime, u64)>, bool);
+
+fn tsui_stamp() -> TsuiStamp {
+    (file_stamp(&tsui_config_path()), tsui_sock_exists())
 }
 
 impl ThemeWatcher {
     pub fn new(path: PathBuf) -> Self {
         let stamp = file_stamp(&path);
         let mode = detect_mode_from_path(&path);
-        Self { path, stamp, mode }
+        Self { path, stamp, mode, tsui: detect_tsui_theme(), tsui_stamp: tsui_stamp() }
     }
 
     pub fn mode(&self) -> ThemeMode {
         self.mode
     }
 
+    /// Explicit mode override: drops any Tsui palette.
     pub fn set_mode(&mut self, mode: ThemeMode) {
         self.mode = mode;
+        self.tsui = None;
+    }
+
+    /// Active theme: Tsui palette when detected, else the Win98 theme for the KDE mode.
+    pub fn theme(&self) -> Theme {
+        self.tsui.unwrap_or_else(|| Theme::for_mode(self.mode))
     }
 
     pub fn refresh(&mut self) -> bool {
+        let next_tsui = tsui_stamp();
+        let tsui_changed = next_tsui != self.tsui_stamp;
+        if tsui_changed {
+            self.tsui_stamp = next_tsui;
+            self.tsui = detect_tsui_theme();
+        }
         let next_stamp = file_stamp(&self.path);
         if next_stamp == self.stamp {
-            return false;
+            return tsui_changed;
         }
         self.stamp = next_stamp;
         let next_mode = detect_mode_from_path(&self.path);
@@ -212,7 +310,7 @@ impl ThemeWatcher {
             self.mode = next_mode;
             true
         } else {
-            false
+            tsui_changed
         }
     }
 }
@@ -273,5 +371,36 @@ mod tests {
         assert_eq!(watcher.mode(), ThemeMode::Light);
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tsui_config_parsing() {
+        let cfg = "# comment\n[palette]\nbg = \"#101010\"\nsurface='#202020'\naccent = #FF0000\ntext = #zzzzzz\ntext_dim = #12345\nnonsense\n= #000000\nhighlight = #303030\nshadow = #404040\nsurface_active = #505050\n";
+        let t = parse_tsui_theme(cfg);
+        assert_eq!(t.name, "Tsui");
+        assert_eq!(t.view_bg, Color::Rgb(0x10, 0x10, 0x10));
+        assert_eq!(t.bg, Color::Rgb(0x20, 0x20, 0x20));
+        assert_eq!(t.accent, Color::Rgb(255, 0, 0));
+        assert_eq!(t.fg, Color::Rgb(0xE6, 0xE9, 0xEF), "malformed text keeps default");
+        assert_eq!(t.muted, Color::Rgb(0x8B, 0x92, 0xA5), "short hex keeps default");
+        assert_eq!(t.highlight_bg, Color::Rgb(0x30, 0x30, 0x30));
+        assert_eq!(t.border, Color::Rgb(0x40, 0x40, 0x40));
+        assert_eq!(t.window_alt, Color::Rgb(0x50, 0x50, 0x50));
+        assert_eq!(t.mode, ThemeMode::Dark);
+        assert_eq!(parse_tsui_theme("bg = #ffffff").mode, ThemeMode::Light);
+    }
+
+    #[test]
+    fn tsui_selection_and_default_palette() {
+        let d = tsui_theme(true, None, true).expect("socket without config uses defaults");
+        assert_eq!(d.view_bg, Color::Rgb(0x0F, 0x11, 0x15));
+        assert_eq!(d.bg, Color::Rgb(0x16, 0x19, 0x20));
+        assert_eq!(d.accent, Color::Rgb(0x7A, 0xA2, 0xF7));
+        assert_eq!(d.fg, Color::Rgb(0xE6, 0xE9, 0xEF));
+        assert_eq!(d.muted, Color::Rgb(0x8B, 0x92, 0xA5));
+        assert_eq!(d.highlight_bg, Color::Rgb(0x3A, 0x41, 0x52));
+        assert!(tsui_theme(false, Some("bg=#000000"), false).is_some());
+        assert!(tsui_theme(false, Some("bg=#000000"), true).is_none(), "KDE stays untouched");
+        assert!(tsui_theme(false, None, false).is_none());
     }
 }
