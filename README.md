@@ -8,7 +8,7 @@ Panel de terminal en Rust (`ratatui`) para mi estación de trabajo con NixOS, KD
 
 La interfaz se divide en tres secciones:
 
-1. **Servicios e IA**: iniciar y detener servidores locales (ComfyUI, `llama.cpp`, Ollama y similares), abrir sus interfaces web, seguir logs en vivo e inspeccionar unidades de `systemd` activas o fallidas.
+1. **Servicios e IA**: iniciar y detener servidores locales (ComfyUI, `llama.cpp` y similares), abrir sus interfaces web, seguir logs en vivo e inspeccionar unidades de `systemd` activas o fallidas.
 2. **Sistema y hardware**: perfiles de energía, sensores y ventiladores mediante [`rogd`](https://github.com/shwk1/rog-strix-g16-control), estado de discos y red, además de operaciones sobre el flake de NixOS (`nh os switch`, actualización y limpieza).
 3. **Escenas y acciones**: presets de una tecla (por ejemplo, apagar servicios de IA y pasar a modo silencioso), utilidades (liberar VRAM, lanzar respaldos con Restic) y controles de sesión (bloquear, suspender, apagar) protegidos con confirmación.
 
