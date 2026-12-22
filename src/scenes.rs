@@ -31,8 +31,7 @@ pub fn default_scenes() -> Vec<SceneDef> {
             stop_services: vec![
                 "comfyui".to_string(),
                 "gemma".to_string(),
-                "qwen".to_string(),
-                "ollama".to_string(),
+                "qwen4".to_string(),
             ],
             start_services: vec!["gpu-recorder".to_string()],
             run_tools: vec!["vram".to_string()],
@@ -60,8 +59,7 @@ pub fn default_scenes() -> Vec<SceneDef> {
             stop_services: vec![
                 "comfyui".to_string(),
                 "gemma".to_string(),
-                "qwen".to_string(),
-                "ollama".to_string(),
+                "qwen4".to_string(),
                 "gpu-recorder".to_string(),
             ],
             start_services: vec![],

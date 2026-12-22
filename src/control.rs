@@ -408,8 +408,8 @@ mod tests {
 
     #[test]
     fn open_url_rejects_services_without_web_ui() {
-        let ollama = get_service("ollama").unwrap();
-        let fb = open_service_url(ollama);
+        let oc_gateway = get_service("oc-gateway").unwrap();
+        let fb = open_service_url(oc_gateway);
         assert_eq!(fb.kind, FeedbackKind::Info);
         assert!(fb.message.contains("has no web UI"));
     }

@@ -132,7 +132,7 @@ pub const SUBTOPICS: &[SubTopicDef] = &[
         domain: DomainId::Services,
         icon: "*",
         name: "Local AI",
-        summary: "ComfyUI, Gemma 4, Qwen 3.8, Ollama & OC Gateway",
+        summary: "ComfyUI, Gemma 4, Qwen 4 & OC Gateway",
     },
     SubTopicDef {
         id: SubTopicId::ServicesDsh,
@@ -272,37 +272,23 @@ pub const SERVICES: &[ServiceDef] = &[
         port: 8080,
         url: Cow::Borrowed("http://127.0.0.1:8080/v1"),
         web_url: Cow::Borrowed("http://127.0.0.1:8080"),
-        note: Cow::Borrowed("Local LLM (shares :8080 with Qwen)"),
+        note: Cow::Borrowed("Local LLM (shares :8080 with Qwen 4)"),
         pkill_pattern: Cow::Borrowed(""),
-        exclusive_with: Some(Cow::Borrowed("qwen")),
+        exclusive_with: Some(Cow::Borrowed("qwen4")),
     },
     ServiceDef {
-        id: Cow::Borrowed("qwen"),
-        name: Cow::Borrowed("Qwen 3.8"),
-        category: SectionId::Ai,
-        icon: Cow::Borrowed("*"),
-        kind: ServiceKind::SystemdSystem,
-        unit_or_bin: Cow::Borrowed("llm-server"),
-        port: 8080,
-        url: Cow::Borrowed("http://127.0.0.1:8080/v1"),
-        web_url: Cow::Borrowed("http://127.0.0.1:8080"),
-        note: Cow::Borrowed("Local LLM (sudo; shares :8080)"),
-        pkill_pattern: Cow::Borrowed(""),
-        exclusive_with: Some(Cow::Borrowed("gemma")),
-    },
-    ServiceDef {
-        id: Cow::Borrowed("ollama"),
-        name: Cow::Borrowed("Ollama"),
+        id: Cow::Borrowed("qwen4"),
+        name: Cow::Borrowed("Qwen 4 Unbound"),
         category: SectionId::Ai,
         icon: Cow::Borrowed("*"),
         kind: ServiceKind::SystemdUser,
-        unit_or_bin: Cow::Borrowed("ollama.service"),
-        port: 11434,
-        url: Cow::Borrowed("http://127.0.0.1:11434"),
-        web_url: Cow::Borrowed(""),
-        note: Cow::Borrowed("Local Ollama model server"),
+        unit_or_bin: Cow::Borrowed("qwen4.service"),
+        port: 8080,
+        url: Cow::Borrowed("http://127.0.0.1:8080/v1"),
+        web_url: Cow::Borrowed("http://127.0.0.1:8080"),
+        note: Cow::Borrowed("Local LLM Q4_K_M (shares :8080 with Gemma 4)"),
         pkill_pattern: Cow::Borrowed(""),
-        exclusive_with: None,
+        exclusive_with: Some(Cow::Borrowed("gemma")),
     },
     ServiceDef {
         id: Cow::Borrowed("oc-gateway"),
@@ -423,7 +409,7 @@ pub const TOOLS: &[ToolAction] = &[
         id: "stop-ai",
         name: "Stop All AI",
         icon: "x",
-        summary: "Stop ComfyUI, Gemma 4, Qwen 3.8 & Ollama",
+        summary: "Stop ComfyUI, Gemma 4 & Qwen 4",
         note: "Stops all AI models + frees VRAM",
         confirm: true,
     },
@@ -461,7 +447,7 @@ pub const TOOLS: &[ToolAction] = &[
     },
 ];
 
-pub const AI_STOP_ALL_IDS: &[&str] = &["comfyui", "gemma", "qwen", "ollama"];
+pub const AI_STOP_ALL_IDS: &[&str] = &["comfyui", "gemma", "qwen4"];
 
 pub fn home_dir() -> PathBuf {
     std::env::var_os("HOME")
@@ -527,11 +513,11 @@ mod tests {
     #[test]
     fn port_exclusivity_is_symmetric_and_valid() {
         let gemma = get_service("gemma").expect("gemma present");
-        let qwen = get_service("qwen").expect("qwen present");
+        let qwen4 = get_service("qwen4").expect("qwen4 present");
         assert_eq!(gemma.port, 8080);
-        assert_eq!(qwen.port, 8080);
-        assert_eq!(gemma.exclusive_with.as_deref(), Some("qwen"));
-        assert_eq!(qwen.exclusive_with.as_deref(), Some("gemma"));
+        assert_eq!(qwen4.port, 8080);
+        assert_eq!(gemma.exclusive_with.as_deref(), Some("qwen4"));
+        assert_eq!(qwen4.exclusive_with.as_deref(), Some("gemma"));
 
         let dsh_au = get_service("dsh-au").expect("dsh-au present");
         let dsh_main = get_service("dsh-main").expect("dsh-main present");
@@ -555,7 +541,7 @@ mod tests {
         assert_eq!(subtopics_in_domain(DomainId::Services).len(), 4);
         assert_eq!(subtopics_in_domain(DomainId::System).len(), 3);
         assert_eq!(subtopics_in_domain(DomainId::Actions).len(), 3);
-        assert_eq!(services_in_section(SectionId::Ai).len(), 5);
+        assert_eq!(services_in_section(SectionId::Ai).len(), 4);
         assert_eq!(services_in_section(SectionId::Dsh).len(), 3);
         assert_eq!(services_in_section(SectionId::Sys).len(), 4);
         assert_eq!(TOOLS.len(), 5);
